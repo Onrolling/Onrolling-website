@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONROLLING — We Don't Make Videos. We Create Stories People Remember.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --black:#0a0a0a;
+  --black-2:#111111;
+  --charcoal:#1a1a1a;
+  --gray-mid:#2a2a2a;
+  --white:#f5f3ee;
+  --white-dim:rgba(245,243,238,0.6);
+  --white-faint:rgba(245,243,238,0.12);
+  --red:#ff2d2d;
+  --red-dim:rgba(255,45,45,0.35);
+  --display:'Bebas Neue', sans-serif;
+  --body:'Inter', sans-serif;
+  --mono:'JetBrains Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{background:var(--black);}
+body{
+  background:var(--black);
+  color:var(--white);
+  font-family:var(--body);
+  overflow-x:hidden;
+  cursor:default;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important;}
+}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;}
+::selection{background:var(--red);color:var(--white);}
+
+/* thin scrollbar */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--black);}
+::-webkit-scrollbar-thumb{background:var(--red);}
+
+.eyebrow{
+  font-family:var(--mono);
+  font-size:12px;
+  letter-spacing:0.25em;
+  text-transform:uppercase;
+  color:var(--red);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.eyebrow::before{
+  content:'';
+  width:6px;height:6px;border-radius:50%;
+  background:var(--red);
+  box-shadow:0 0 8px var(--red);
+}
+h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:0.01em;line-height:0.92;text-transform:uppercase;}
+
+/* ============ FILM GRAIN + SCANLINES (GLOBAL) ============ */
+.grain-overlay{
+  position:fixed;inset:0;pointer-events:none;z-index:9990;
+  opacity:0.05;
+  mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grainShift 0.4s steps(3) infinite;
+}
+@keyframes grainShift{
+  0%{transform:translate(0,0)}
+  50%{transform:translate(-2%,1%)}
+  100%{transform:translate(1%,-2%)}
+}
+.scanlines{
+  position:fixed;inset:0;pointer-events:none;z-index:9991;
+  background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.12) 3px, rgba(0,0,0,0) 4px);
+  opacity:0.5;
+}
+.vignette{
+  position:fixed;inset:0;pointer-events:none;z-index:9989;
+  box-shadow:inset 0 0 220px rgba(0,0,0,0.75);
+}
+
+/* ============ LOADER ============ */
+#loader{
+  position:fixed;inset:0;background:var(--black);z-index:10000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+}
+.loader-cam-frame{
+  position:absolute; inset:24px;
+  border:1px solid var(--white-faint);
+  pointer-events:none;
+}
+.loader-corner{position:absolute;width:26px;height:26px;border-color:var(--red);}
+.loader-corner.tl{top:24px;left:24px;border-top:2px solid var(--red);border-left:2px solid var(--red);}
+.loader-corner.tr{top:24px;right:24px;border-top:2px solid var(--red);border-right:2px solid var(--red);}
+.loader-corner.bl{bottom:24px;left:24px;border-bottom:2px solid var(--red);border-left:2px solid var(--red);}
+.loader-corner.br{bottom:24px;right:24px;border-bottom:2px solid var(--red);border-right:2px solid var(--red);}
+#loader-text{
+  font-family:var(--mono); font-size:13px; letter-spacing:0.3em; text-transform:uppercase;
+  color:var(--white-dim);
+}
+#loader-bar-track{
+  width:280px;height:2px;background:var(--white-faint);position:relative;overflow:hidden;
+}
+#loader-bar-fill{
+  position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--red);
+}
+#loader-rec{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.2em;color:var(--red);
+  display:flex;align-items:center;gap:8px;opacity:0;
+}
+#loader-rec .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 0.9s steps(1) infinite;}
+@keyframes blink{50%{opacity:0.15;}}
+#loader-pct{font-family:var(--mono);color:var(--white-dim);font-size:12px;letter-spacing:0.2em;}
+.shutter-half{
+  position:fixed;left:0;right:0;height:50vh;background:var(--black);z-index:10001;
+}
+#shutter-top{top:0;}
+#shutter-bottom{bottom:0;}
+
+/* ============ PERSISTENT CAMERA HUD ============ */
+#hud{
+  position:fixed;inset:18px;z-index:500;pointer-events:none;
+  font-family:var(--mono);
+  opacity:0;
+}
+.hud-corner{position:absolute;width:22px;height:22px;}
+.hud-corner.tl{top:0;left:0;border-top:1.5px solid rgba(245,243,238,0.5);border-left:1.5px solid rgba(245,243,238,0.5);}
+.hud-corner.tr{top:0;right:0;border-top:1.5px solid rgba(245,243,238,0.5);border-right:1.5px solid rgba(245,243,238,0.5);}
+.hud-corner.bl{bottom:0;left:0;border-bottom:1.5px solid rgba(245,243,238,0.5);border-left:1.5px solid rgba(245,243,238,0.5);}
+.hud-corner.br{bottom:0;right:0;border-bottom:1.5px solid rgba(245,243,238,0.5);border-right:1.5px solid rgba(245,243,238,0.5);}
+.hud-row{position:absolute;display:flex;gap:16px;font-size:11px;letter-spacing:0.15em;color:var(--white-dim);}
+.hud-top-left{top:0;left:34px;}
+.hud-top-right{top:0;right:34px;flex-direction:row-reverse;}
+.hud-bottom-left{bottom:0;left:34px;}
+.hud-bottom-right{bottom:0;right:34px;}
+#hud-rec{color:var(--red);display:flex;align-items:center;gap:6px;}
+#hud-rec .dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1s steps(1) infinite;}
+#hud-section-label{color:var(--white);}
+
+/* ============ NAVBAR ============ */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:800;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:26px 48px;
+  transition:background 0.4s ease, padding 0.4s ease, border-color 0.4s ease;
+  border-bottom:1px solid transparent;
+}
+header.scrolled{
+  background:rgba(10,10,10,0.92);
+  backdrop-filter:blur(6px);
+  padding:16px 48px;
+  border-bottom:1px solid var(--white-faint);
+}
+.logo{
+  font-family:var(--display);font-size:28px;letter-spacing:0.05em;
+  display:flex;align-items:center;gap:10px;
+}
+.logo .rec-mini{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s steps(1) infinite;}
+nav.desktop-nav{display:flex;gap:38px;}
+nav.desktop-nav a{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.15em;text-transform:uppercase;
+  color:var(--white-dim);position:relative;padding-bottom:4px;
+  transition:color 0.25s ease;
+}
+nav.desktop-nav a::after{
+  content:'';position:absolute;left:0;bottom:0;width:0;height:1px;background:var(--red);
+  transition:width 0.3s ease;
+}
+nav.desktop-nav a:hover{color:var(--white);}
+nav.desktop-nav a:hover::after{width:100%;}
+.btn-rec{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.15em;text-transform:uppercase;
+  border:1px solid var(--red);color:var(--white);background:transparent;
+  padding:12px 22px;display:flex;align-items:center;gap:10px;
+  transition:background 0.25s ease, color 0.25s ease;
+}
+.btn-rec::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--red);}
+.btn-rec:hover{background:var(--red);color:var(--black);}
+.menu-toggle{display:none;background:none;border:none;color:var(--white);font-family:var(--mono);font-size:12px;letter-spacing:.2em;}
+
+/* mobile nav */
+#mobile-nav{
+  position:fixed;inset:0;background:var(--black);z-index:900;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  padding:60px;gap:26px;transform:translateY(-100%);
+  transition:transform 0.5s cubic-bezier(.77,0,.18,1);
+}
+#mobile-nav.open{transform:translateY(0);}
+#mobile-nav a{font-family:var(--display);font-size:44px;letter-spacing:0.03em;color:var(--white);}
+#mobile-nav .close-mobile{position:absolute;top:26px;right:30px;background:none;border:none;color:var(--white);font-family:var(--mono);font-size:13px;letter-spacing:.2em;}
+
+/* ============ SECTION SHELL ============ */
+section{position:relative;padding:160px 48px;max-width:1400px;margin:0 auto;}
+.section-inner{position:relative;z-index:2;}
+.section-tag{margin-bottom:26px;}
+.section-title{font-size:clamp(46px,6.4vw,108px);margin-bottom:10px;}
+.hairline{width:100%;height:1px;background:var(--white-faint);margin:60px 0;}
+
+/* ============ HERO ============ */
+#hero{
+  height:100vh;min-height:720px;padding:0;max-width:none;
+  display:flex;align-items:flex-end;position:relative;overflow:hidden;
+}
+#hero-video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:grayscale(0.35) contrast(1.15) brightness(0.55);
+}
+.hero-scrim{position:absolute;inset:0;background:linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0.35) 40%, rgba(10,10,10,0.95) 100%);}
+.hero-content{position:relative;z-index:3;padding:0 48px 90px;width:100%;}
+.hero-cam-strip{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.15em;color:var(--white-dim);
+  display:flex;gap:28px;margin-bottom:34px;flex-wrap:wrap;
+}
+.hero-cam-strip span{color:var(--white);}
+.hero-title{font-size:clamp(48px,9.2vw,150px);overflow:hidden;}
+.hero-title .line{display:block;overflow:hidden;}
+.hero-title .line span{display:block;transform:translateY(110%);}
+.hero-title .line:last-child span{color:transparent;-webkit-text-stroke:1.5px var(--white);}
+.hero-sub{
+  font-family:var(--mono);color:var(--white-dim);max-width:480px;margin-top:26px;font-size:14px;line-height:1.7;
+  letter-spacing:0.02em;
+}
+.hero-actions{display:flex;gap:18px;margin-top:44px;flex-wrap:wrap;}
+.btn-ghost{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.15em;text-transform:uppercase;
+  border:1px solid var(--white-faint);color:var(--white);background:transparent;
+  padding:16px 28px;transition:border-color 0.25s ease, background 0.25s ease;
+}
+.btn-ghost:hover{border-color:var(--white);background:rgba(245,243,238,0.06);}
+.btn-solid{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.15em;text-transform:uppercase;
+  background:var(--red);color:var(--black);border:1px solid var(--red);
+  padding:16px 28px;transition:opacity 0.25s ease;
+}
+.btn-solid:hover{opacity:0.85;}
+.scroll-cue{
+  position:absolute;bottom:26px;right:48px;z-index:3;
+  font-family:var(--mono);font-size:11px;letter-spacing:0.2em;color:var(--white-dim);
+  writing-mode:vertical-rl;display:flex;align-items:center;gap:10px;
+}
+.scroll-cue::after{content:'';width:1px;height:50px;background:var(--white-faint);position:relative;}
+.scroll-cue::before{content:'';width:1px;height:16px;background:var(--red);position:absolute;bottom:26px;right:52px;animation:scrollcue 1.6s ease-in-out infinite;}
+@keyframes scrollcue{0%{transform:translateY(0);opacity:0;}30%{opacity:1;}100%{transform:translateY(48px);opacity:0;}}
+
+/* ============ MARQUEE ============ */
+.marquee-wrap{overflow:hidden;border-top:1px solid var(--white-faint);border-bottom:1px solid var(--white-faint);padding:22px 0;background:var(--black-2);}
+.marquee-track{display:flex;white-space:nowrap;width:max-content;animation:marquee 26s linear infinite;}
+.marquee-track span{
+  font-family:var(--display);font-size:32px;letter-spacing:0.03em;padding:0 34px;color:var(--white-faint);
+  display:flex;align-items:center;gap:34px;
+}
+.marquee-track span i{font-style:normal;color:var(--red);font-size:14px;}
+@keyframes marquee{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* ============ SERVICES (arcade menu) ============ */
+.svc-list{border-top:1px solid var(--white-faint);}
+.svc-item{
+  border-bottom:1px solid var(--white-faint);
+  padding:30px 0;
+  display:grid;grid-template-columns:70px 1fr 220px 30px;align-items:center;gap:20px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:padding 0.35s ease;
+}
+.svc-index{font-family:var(--mono);color:var(--white-dim);font-size:14px;}
+.svc-name{font-family:var(--display);font-size:clamp(30px,4.4vw,60px);letter-spacing:0.02em;transition:transform 0.35s ease,color .3s ease;position:relative;z-index:2;}
+.svc-desc{font-family:var(--body);font-size:13px;color:var(--white-dim);line-height:1.6;max-width:220px;}
+.svc-arrow{font-family:var(--mono);font-size:20px;color:var(--red);transform:rotate(0deg);transition:transform 0.35s ease;}
+.svc-item .svc-panel{
+  grid-column:1/-1;max-height:0;overflow:hidden;transition:max-height 0.45s ease;
+}
+.svc-item.open .svc-panel{max-height:200px;padding-top:22px;}
+.svc-item.open .svc-arrow{transform:rotate(135deg);}
+.svc-item:hover{background:rgba(255,45,45,0.04);}
+.svc-item:hover .svc-name{transform:translateX(14px);color:var(--red);}
+.svc-panel-text{font-family:var(--body);color:var(--white-dim);max-width:640px;font-size:15px;line-height:1.75;}
+
+/* ============ PORTFOLIO — REELS FEED ============ */
+#portfolio{padding-top:140px;padding-bottom:140px;}
+.reels-shell{
+  display:grid;grid-template-columns:1fr 420px;gap:60px;margin-top:60px;align-items:start;
+}
+.reels-feed-frame{
+  position:relative;
+  height:640px;
+  background:var(--black-2);
+  border:1px solid var(--white-faint);
+  overflow:hidden;
+  border-radius:6px;
+}
+.reels-feed{
+  height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+  display:flex;flex-direction:column;align-items:center;
+  padding:120px 0;
+}
+.reels-feed::-webkit-scrollbar{display:none;}
+.reel-card{
+  width:78%;aspect-ratio:9/14;flex:none;margin:14px 0;
+  border-radius:14px;overflow:hidden;position:relative;
+  background:#050505;
+  transform:scale(0.72);opacity:0.35;filter:brightness(0.5) saturate(0.7);
+  transition:transform 0.35s ease, opacity 0.35s ease, filter 0.35s ease;
+  cursor:pointer;
+  border:1px solid var(--white-faint);
+}
+.reel-card.active{transform:scale(1);opacity:1;filter:brightness(1) saturate(1);box-shadow:0 30px 70px rgba(0,0,0,0.6);}
+.reel-card video{width:100%;height:100%;object-fit:cover;}
+.reel-hud{
+  position:absolute;inset:10px;pointer-events:none;font-family:var(--mono);
+  display:flex;flex-direction:column;justify-content:space-between;
+  opacity:0;transition:opacity 0.3s ease;
+}
+.reel-card.active .reel-hud{opacity:1;}
+.reel-hud-top{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;color:var(--white);}
+.reel-hud-top .rec{color:var(--red);display:flex;align-items:center;gap:5px;}
+.reel-hud-top .rec span{width:5px;height:5px;background:var(--red);border-radius:50%;animation:blink 1s steps(1) infinite;}
+.reel-hud-bottom{font-size:10px;color:var(--white);letter-spacing:.08em;}
+.reel-hud-bottom .title{font-family:var(--display);font-size:20px;letter-spacing:.02em;margin-bottom:4px;}
+.reels-feed-frame::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:130px;z-index:3;pointer-events:none;
+  background:linear-gradient(180deg, var(--black-2) 0%, transparent 100%);
+}
+.reels-feed-frame::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:130px;z-index:3;pointer-events:none;
+  background:linear-gradient(0deg, var(--black-2) 0%, transparent 100%);
+}
+.reels-side{position:sticky;top:140px;}
+.reels-side .eyebrow{margin-bottom:24px;}
+.reels-side h3{font-size:clamp(34px,3.6vw,54px);margin-bottom:20px;}
+.reels-side p{color:var(--white-dim);font-size:15px;line-height:1.8;margin-bottom:30px;max-width:400px;}
+.reels-meta{display:flex;flex-direction:column;gap:14px;font-family:var(--mono);font-size:12px;color:var(--white-dim);letter-spacing:.08em;}
+.reels-meta span{color:var(--white);}
+
+/* lightbox */
+#lightbox{position:fixed;inset:0;background:rgba(6,6,6,0.96);z-index:2000;display:none;align-items:center;justify-content:center;}
+#lightbox.open{display:flex;}
+#lightbox video{max-height:88vh;max-width:92vw;border-radius:10px;border:1px solid var(--white-faint);}
+#lightbox-close{position:absolute;top:30px;right:40px;background:none;border:1px solid var(--white-faint);color:var(--white);font-family:var(--mono);font-size:12px;letter-spacing:.2em;padding:12px 18px;}
+
+/* ============ PACKAGES ============ */
+.pkg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:60px;}
+.pkg-card{
+  border:1px solid var(--white-faint);padding:44px 30px;position:relative;background:var(--black-2);
+  transition:border-color 0.3s ease, transform 0.3s ease, background 0.3s ease;
+  display:flex;flex-direction:column;
+}
+.pkg-card::before{content:'';position:absolute;top:-1px;left:-1px;right:-1px;height:3px;background:var(--white-faint);transition:background .3s ease;}
+.pkg-card:hover{border-color:var(--red);transform:translateY(-8px);background:#141010;}
+.pkg-card:hover::before{background:var(--red);}
+.pkg-card.featured{border-color:var(--red);}
+.pkg-card.featured::before{background:var(--red);}
+.pkg-tag{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--red);margin-bottom:18px;}
+.pkg-name{font-family:var(--display);font-size:50px;margin-bottom:6px;}
+.pkg-desc{color:var(--white-dim);font-size:13px;margin-bottom:26px;line-height:1.6;}
+.pkg-feats{list-style:none;display:flex;flex-direction:column;gap:12px;margin-bottom:34px;flex:1;}
+.pkg-feats li{font-family:var(--mono);font-size:12.5px;color:var(--white-dim);letter-spacing:.02em;display:flex;gap:10px;}
+.pkg-feats li::before{content:'▸';color:var(--red);}
+.pkg-cta{
+  font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;
+  border:1px solid var(--white-faint);padding:14px;text-align:center;
+  transition:background 0.25s ease, border-color .25s ease, color .25s ease;
+}
+.pkg-card:hover .pkg-cta{background:var(--red);border-color:var(--red);color:var(--black);}
+
+/* ============ ABOUT (terminal) ============ */
+.terminal{
+  background:#050505;border:1px solid var(--white-faint);border-radius:8px;margin-top:50px;overflow:hidden;
+}
+.terminal-bar{
+  background:var(--black-2);padding:12px 18px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--white-faint);
+}
+.terminal-bar .dot{width:10px;height:10px;border-radius:50%;background:var(--gray-mid);}
+.terminal-bar .dot.red{background:var(--red);}
+.terminal-title{font-family:var(--mono);font-size:11px;color:var(--white-dim);letter-spacing:.1em;margin-left:10px;}
+.terminal-body{padding:34px 40px;font-family:var(--mono);font-size:14.5px;line-height:2;color:var(--white-dim);min-height:260px;}
+.terminal-body .prompt{color:var(--red);}
+.terminal-body .out{color:var(--white);}
+#terminal-cursor{display:inline-block;width:9px;height:16px;background:var(--red);animation:blink 0.8s steps(1) infinite;vertical-align:middle;}
+
+/* ============ CONTACT (clapperboard) ============ */
+#contact{padding-top:140px;}
+.clapper{
+  border:1px solid var(--white-faint);margin-top:60px;background:var(--black-2);
+}
+.clapper-stripes{
+  height:46px;
+  background:repeating-linear-gradient(-45deg, var(--black) 0 26px, var(--white) 26px 52px);
+  border-bottom:3px solid var(--black);
+  position:relative;
+}
+.clapper-stripes::after{
+  content:'ONROLLING — SCENE 01 — TAKE 01';
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--black);
+  background:var(--white);mix-blend-mode:normal;opacity:0;
+}
+.clapper-form{padding:56px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px 34px;}
+.field{position:relative;}
+.field.full{grid-column:1/-1;}
+.field label{
+  display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--white-dim);margin-bottom:10px;
+}
+.field input,.field textarea,.field select{
+  width:100%;background:transparent;border:none;border-bottom:1px solid var(--white-faint);
+  color:var(--white);font-family:var(--body);font-size:16px;padding:10px 2px;outline:none;
+  transition:border-color 0.25s ease;
+}
+.field select option{background:var(--black-2);color:var(--white);}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--red);}
+.field textarea{resize:vertical;min-height:90px;}
+.submit-row{margin-top:44px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;}
+#record-submit{
+  font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;
+  background:var(--red);color:var(--black);border:none;padding:20px 40px;
+  display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;
+}
+#record-submit .dot{width:9px;height:9px;border-radius:50%;background:var(--black);}
+#form-status{font-family:var(--mono);font-size:12px;color:var(--white-dim);letter-spacing:.05em;}
+#flash{position:fixed;inset:0;background:var(--white);z-index:5000;opacity:0;pointer-events:none;}
+
+/* ============ FOOTER (credits) ============ */
+footer{border-top:1px solid var(--white-faint);padding:80px 48px 40px;max-width:1400px;margin:0 auto;}
+.footer-top{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:40px;margin-bottom:70px;}
+.footer-logo{font-family:var(--display);font-size:36px;margin-bottom:14px;}
+.footer-col h4{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin-bottom:18px;}
+.footer-col a,.footer-col p{display:block;font-family:var(--body);font-size:14px;color:var(--white-dim);margin-bottom:10px;line-height:1.6;}
+.footer-col a:hover{color:var(--white);}
+.footer-bottom{
+  border-top:1px solid var(--white-faint);padding-top:26px;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  font-family:var(--mono);font-size:11px;color:var(--white-dim);letter-spacing:.1em;
+}
+
+/* ============ REVEAL UTILS ============ */
+.reveal{opacity:0;transform:translateY(40px);}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:1024px){
+  .reels-shell{grid-template-columns:1fr;}
+  .reels-side{position:static;}
+  .footer-top{grid-template-columns:1fr 1fr;}
+  #hud{display:none;}
+}
+@media (max-width:768px){
+  section{padding:110px 24px;}
+  header{padding:20px 22px;}
+  header.scrolled{padding:14px 22px;}
+  nav.desktop-nav,.btn-rec{display:none;}
+  .menu-toggle{display:block;}
+  .svc-item{grid-template-columns:40px 1fr;row-gap:10px;}
+  .svc-desc{display:none;}
+  .svc-arrow{display:none;}
+  .pkg-grid{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .footer-top{grid-template-columns:1fr;gap:34px;}
+  .reels-feed-frame{height:520px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOADER ================= -->
+<div id="loader">
+  <div class="loader-cam-frame">
+    <div class="loader-corner tl"></div>
+    <div class="loader-corner tr"></div>
+    <div class="loader-corner bl"></div>
+    <div class="loader-corner br"></div>
+  </div>
+  <div id="loader-text">INITIALIZING CAMERA...</div>
+  <div id="loader-bar-track"><div id="loader-bar-fill"></div></div>
+  <div id="loader-pct">0%</div>
+  <div id="loader-rec"><span class="dot"></span> REC ● STANDBY</div>
+</div>
+<div class="shutter-half" id="shutter-top"></div>
+<div class="shutter-half" id="shutter-bottom"></div>
+
+<!-- ================= GLOBAL FX ================= -->
+<div class="grain-overlay"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div id="flash"></div>
+
+<!-- ================= PERSISTENT HUD ================= -->
+<div id="hud">
+  <div class="hud-corner tl"></div>
+  <div class="hud-corner tr"></div>
+  <div class="hud-corner bl"></div>
+  <div class="hud-corner br"></div>
+  <div class="hud-row hud-top-left" id="hud-rec"><span class="dot"></span> REC</div>
+  <div class="hud-row hud-top-right"><span id="hud-time">00:00:00</span></div>
+  <div class="hud-row hud-bottom-left"><span id="hud-section-label">HERO.MOV</span></div>
+  <div class="hud-row hud-bottom-right"><span>HD</span><span>24FPS</span><span>ISO 800</span><span id="hud-batt">🔋 92%</span></div>
+</div>
+
+<!-- ================= NAVBAR ================= -->
+<header id="site-header">
+  <div class="logo"><span class="rec-mini"></span>OG</div>
+  <nav class="desktop-nav">
+    <a href="#stories">Stories</a>
+    <a href="#services">Services</a>
+    <a href="#portfolio">Portfolio</a>
+    <a href="#packages">Packages</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a href="#contact" class="btn-rec">Start Recording</a>
+  <button class="menu-toggle" id="menu-open">MENU</button>
+</header>
+
+<div id="mobile-nav">
+  <button class="close-mobile" id="menu-close">CLOSE ✕</button>
+  <a href="#stories">Stories</a>
+  <a href="#services">Services</a>
+  <a href="#portfolio">Portfolio</a>
+  <a href="#packages">Packages</a>
+  <a href="#about">About</a>
+  <a href="#contact">Contact</a>
+</div>
+
+<!-- ================= HERO ================= -->
+<section id="hero">
+  <video id="hero-video" autoplay muted loop playsinline poster="">
+    <source src="https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+  </video>
+  <div class="hero-scrim"></div>
+  <div class="hero-content">
+    <div class="hero-cam-strip">
+      <span>● REC</span>
+      <span id="hero-timecode">00:00:03</span>
+      <span>HD</span>
+      <span>24FPS</span>
+      <span>ISO 800</span>
+      <span>🔋 92%</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="line"><span>WE DON'T MAKE VIDEOS.</span></span>
+      <span class="line"><span>WE CREATE STORIES</span></span>
+      <span class="line"><span>PEOPLE REMEMBER.</span></span>
+    </h1>
+    <p class="hero-sub">ONROLLING is a video production studio for brands that would rather be felt than forgotten — pre‑production to color grade, shot in one continuous take.</p>
+    <div class="hero-actions">
+      <button class="btn-ghost" id="watch-showreel-btn">▶ Watch Showreel</button>
+      <a href="#contact" class="btn-solid">Book a Shoot</a>
+    </div>
+  </div>
+  <div class="scroll-cue">SCROLL</div>
+</section>
+
+<!-- ================= MARQUEE / STORIES STRIP ================= -->
+<div class="marquee-wrap" id="stories">
+  <div class="marquee-track">
+    <span><i>●</i>PRE-PRODUCTION<i>●</i>CINEMATOGRAPHY<i>●</i>COLOR GRADING<i>●</i>MOTION GRAPHICS<i>●</i>PODCAST PRODUCTION<i>●</i>CONTENT STRATEGY</span>
+    <span><i>●</i>PRE-PRODUCTION<i>●</i>CINEMATOGRAPHY<i>●</i>COLOR GRADING<i>●</i>MOTION GRAPHICS<i>●</i>PODCAST PRODUCTION<i>●</i>CONTENT STRATEGY</span>
+  </div>
+</div>
+
+<!-- ================= SERVICES ================= -->
+<section id="services">
+  <div class="section-inner">
+    <div class="section-tag eyebrow">SELECT MODE</div>
+    <h2 class="section-title reveal">Services</h2>
+    <div class="svc-list" id="svc-list">
+      <!-- injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ================= PORTFOLIO — REELS ================= -->
+<section id="portfolio">
+  <div class="section-inner">
+    <div class="section-tag eyebrow">NOW PLAYING</div>
+    <h2 class="section-title reveal">Portfolio</h2>
+    <div class="reels-shell">
+      <div class="reels-feed-frame">
+        <div class="reels-feed" id="reels-feed">
+          <!-- reel cards injected -->
+        </div>
+      </div>
+      <div class="reels-side">
+        <div class="eyebrow">FROM THE ARCHIVE</div>
+        <h3>Every frame,<br>frame by frame.</h3>
+        <p>We shoot mostly for the vertical feed — Reels, Shorts, TikToks built to stop a thumb mid‑scroll. This is a live monitor of the work: hover to pause, scroll to speed up, click to go fullscreen.</p>
+        <div class="reels-meta">
+          <div>FORMAT <span>9:16 VERTICAL</span></div>
+          <div>DELIVERED <span>240+ REELS</span></div>
+          <div>AVG WATCH TIME <span>+38% VS FEED AVG</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIGHTBOX ================= -->
+<div id="lightbox">
+  <button id="lightbox-close">CLOSE ✕</button>
+  <video id="lightbox-video" muted loop playsinline controls></video>
+</div>
+
+<!-- ================= PACKAGES ================= -->
+<section id="packages">
+  <div class="section-inner">
+    <div class="section-tag eyebrow">INSERT COIN</div>
+    <h2 class="section-title reveal">Packages</h2>
+    <div class="pkg-grid" id="pkg-grid">
+      <!-- injected -->
+    </div>
+  </div>
+</section>
+
+<!-- ================= ABOUT (terminal) ================= -->
+<section id="about">
+  <div class="section-inner">
+    <div class="section-tag eyebrow">SYSTEM LOG</div>
+    <h2 class="section-title reveal">About</h2>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot red"></div><div class="dot"></div><div class="dot"></div>
+        <div class="terminal-title">onrolling@studio: ~/about-us</div>
+      </div>
+      <div class="terminal-body" id="terminal-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONTACT (clapperboard) ================= -->
+<section id="contact">
+  <div class="section-inner">
+    <div class="section-tag eyebrow">ROLL CAMERA</div>
+    <h2 class="section-title reveal">Contact</h2>
+    <div class="clapper">
+      <div class="clapper-stripes"></div>
+      <form class="clapper-form" id="contact-form">
+        <div class="form-grid">
+          <div class="field"><label>Name</label><input type="text" required placeholder="Your name"></div>
+          <div class="field"><label>Brand</label><input type="text" required placeholder="Company / brand"></div>
+          <div class="field"><label>Phone</label><input type="tel" required placeholder="+91"></div>
+          <div class="field"><label>Email</label><input type="email" required placeholder="you@brand.com"></div>
+          <div class="field full"><label>Budget</label>
+            <select required>
+              <option value="">Select a range</option>
+              <option>₹25,000 – ₹75,000</option>
+              <option>₹75,000 – ₹2,00,000</option>
+              <option>₹2,00,000 – ₹5,00,000</option>
+              <option>₹5,00,000+</option>
+            </select>
+          </div>
+          <div class="field full"><label>Project Details</label><textarea required placeholder="What are we shooting?"></textarea></div>
+        </div>
+        <div class="submit-row">
+          <button type="submit" id="record-submit"><span class="dot"></span> START RECORDING</button>
+          <span id="form-status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="footer-top">
+    <div>
+      <div class="footer-logo">OG</div>
+      <p style="max-width:260px;">ONROLLING — a video production studio. Pre‑production to color grade, shot in one continuous take.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <a href="#services">Services</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#packages">Packages</a>
+      <a href="#about">About</a>
+    </div>
+    <div class="footer-col">
+      <h4>Studio</h4>
+      <p>Chennai, Tamil Nadu, IN</p>
+      <a href="mailto:hello@onrolling.studio">hello@onrolling.studio</a>
+      <a href="tel:+910000000000">+91 00000 00000</a>
+    </div>
+    <div class="footer-col">
+      <h4>Follow</h4>
+      <a href="#">Instagram</a>
+      <a href="#">YouTube</a>
+      <a href="#">LinkedIn</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 ONROLLING STUDIO. ALL RIGHTS RESERVED.</span>
+    <span>DIRECTED BY OG · SHOT ON SITE · CUT IN POST</span>
+  </div>
+</footer>
+
+<!-- ================= LIBS ================= -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ============ DATA ============ */
+const SAMPLE_VIDEOS = [
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+  "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
+];
+const REEL_TITLES = ["LAUNCH FILM — VELOCE", "BEHIND THE SCENES — RUNWAY", "PRODUCT DROP — NOIR", "FOUNDER STORY — ORIGIN", "BRAND REEL — MONOCHROME", "EVENT RECAP — LIVE", "PODCAST CLIP — EP. 14", "CAMPAIGN — AFTERGLOW"];
+
+const SERVICES = [
+  {name:"Pre Production", desc:"Concept, script, storyboard, shot list.", detail:"Every frame is planned before the camera rolls. We lock the concept, script, mood board, storyboard, shot list, location scout, and shoot day logistics — so production day is execution, not discovery."},
+  {name:"Video Production", desc:"Full crew, full kit, full control.", detail:"Directors, DOPs, gaffers, sound, and gear on one call sheet. We run sets that move fast without cutting corners on light, sound, or safety."},
+  {name:"Shooting", desc:"Single or multi-cam, on location or studio.", detail:"From a single handheld run-and-gun to a full multi-camera studio setup — we match the rig to the story, not the other way around."},
+  {name:"Cinematography", desc:"Light, lens, and movement with intent.", detail:"Every lens choice, lighting ratio, and camera move is designed to carry emotion — not just cover the scene."},
+  {name:"Podcast Production", desc:"Multi-cam audio-video for long-form.", detail:"Studio or remote, multi-cam recording, clean audio, and a full clip pipeline for Reels, Shorts, and YouTube from a single sit-down."},
+  {name:"Video Editing", desc:"Pace, rhythm, story in the cut.", detail:"The edit is where the story is actually written. We cut for retention first, then polish for craft — pacing tuned to the platform it lives on."},
+  {name:"Color Grading", desc:"A consistent, cinematic look, every time.", detail:"Custom LUTs and shot-by-shot grading give every project a signature look — consistent across a whole campaign, not just one hero film."},
+  {name:"Motion Graphics", desc:"Titles, VFX, and animated brand systems.", detail:"Kinetic titles, animated logos, lower thirds, and light VFX that make a video feel designed, not just filmed."},
+  {name:"Content Strategy", desc:"A release plan, not just a deliverable.", detail:"We plan the content calendar, platform cuts, and posting cadence alongside the shoot — so the output is a system, not a one-off file."}
+];
+
+const PACKAGES = [
+  {name:"PRO", tag:"01 — GET ROLLING", desc:"For brands starting their video journey.", feats:["1 shoot day","Up to 3 deliverables","Basic color grade","5 business day turnaround","1 revision round"], featured:false},
+  {name:"MAX", tag:"02 — MOST BOOKED", desc:"Our most popular production package.", feats:["2 shoot days","Up to 8 deliverables","Cinematic color grade","Motion graphics package","3 business day turnaround","2 revision rounds"], featured:true},
+  {name:"PROMAX", tag:"03 — FULL STUDIO", desc:"End-to-end content system for scaling brands.", feats:["Unlimited shoot days (monthly)","20+ deliverables / month","Signature LUT + grade","Full motion graphics suite","Content strategy + calendar","Priority 48hr turnaround","Dedicated producer"], featured:false}
+];
+
+/* ============ BUILD SERVICES ============ */
+const svcList = document.getElementById('svc-list');
+SERVICES.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className = 'svc-item';
+  el.innerHTML = `
+    <div class="svc-index">${String(i+1).padStart(2,'0')}</div>
+    <div class="svc-name">${s.name}</div>
+    <div class="svc-desc">${s.desc}</div>
+    <div class="svc-arrow">+</div>
+    <div class="svc-panel"><div class="svc-panel-text">${s.detail}</div></div>
+  `;
+  el.addEventListener('click', ()=>{
+    const wasOpen = el.classList.contains('open');
+    document.querySelectorAll('.svc-item.open').forEach(o=>o.classList.remove('open'));
+    if(!wasOpen) el.classList.add('open');
+  });
+  svcList.appendChild(el);
+});
+
+/* ============ BUILD REELS FEED ============ */
+const feed = document.getElementById('reels-feed');
+const REEL_COUNT = 8;
+function buildReelCard(i){
+  const idx = i % SAMPLE_VIDEOS.length;
+  const card = document.createElement('div');
+  card.className = 'reel-card';
+  card.innerHTML = `
+    <video src="${SAMPLE_VIDEOS[idx]}" muted loop playsinline preload="metadata"></video>
+    <div class="reel-hud">
+      <div class="reel-hud-top"><span class="rec"><span></span>REC</span><span>00:0${(i%9)+1}</span></div>
+      <div class="reel-hud-bottom"><div class="title">${REEL_TITLES[idx]}</div>HD · 24FPS · REEL 0${(i%8)+1}</div>
+    </div>
+  `;
+  card.addEventListener('click', ()=>openLightbox(SAMPLE_VIDEOS[idx]));
+  return card;
+}
+// build a looping set (triple for seamless infinite illusion)
+let reelNodes = [];
+for(let loop=0; loop<3; loop++){
+  for(let i=0;i<REEL_COUNT;i++){
+    const c = buildReelCard(i);
+    feed.appendChild(c);
+    reelNodes.push(c);
+  }
+}
+
+/* center-detection + play/pause management */
+const feedFrame = document.querySelector('.reels-feed-frame');
+let userInteracting = false;
+let autoScrollSpeed = 0.45; // px per frame
+let resumeTimeout;
+let pausedByHover = false;
+
+function updateActiveCard(){
+  const frameRect = feedFrame.getBoundingClientRect();
+  const centerY = frameRect.top + frameRect.height/2;
+  let closest = null, closestDist = Infinity;
+  reelNodes.forEach(card=>{
+    const r = card.getBoundingClientRect();
+    const cardCenter = r.top + r.height/2;
+    const dist = Math.abs(cardCenter - centerY);
+    if(dist < closestDist){closestDist = dist; closest = card;}
+  });
+  reelNodes.forEach(card=>{
+    if(card === closest){
+      if(!card.classList.contains('active')){
+        card.classList.add('active');
+        const v = card.querySelector('video');
+        v.play().catch(()=>{});
+      }
+    } else {
+      if(card.classList.contains('active')){
+        card.classList.remove('active');
+        card.querySelector('video').pause();
+      }
+    }
+  });
+}
+
+// infinite loop reset
+function checkInfiniteLoop(){
+  const setHeight = feed.scrollHeight / 3;
+  if(feed.scrollTop < setHeight * 0.4){
+    feed.scrollTop += setHeight;
+  } else if(feed.scrollTop > setHeight * 1.6){
+    feed.scrollTop -= setHeight;
+  }
+}
+
+// init scroll position to middle set
+requestAnimationFrame(()=>{
+  feed.scrollTop = feed.scrollHeight/3;
+  updateActiveCard();
+});
+
+function autoScrollLoop(){
+  if(!userInteracting && !pausedByHover){
+    feed.scrollTop += autoScrollSpeed;
+  }
+  checkInfiniteLoop();
+  requestAnimationFrame(autoScrollLoop);
+}
+requestAnimationFrame(autoScrollLoop);
+
+feed.addEventListener('scroll', ()=>{
+  updateActiveCard();
+});
+
+feed.addEventListener('wheel', (e)=>{
+  userInteracting = true;
+  clearTimeout(resumeTimeout);
+  resumeTimeout = setTimeout(()=>{ userInteracting = false; }, 1200);
+}, {passive:true});
+
+feedFrame.addEventListener('mouseenter', ()=>{ pausedByHover = false; });
+reelNodes.forEach(card=>{
+  card.addEventListener('mouseenter', ()=>{ pausedByHover = true; });
+  card.addEventListener('mouseleave', ()=>{ pausedByHover = false; });
+});
+
+/* lightbox */
+const lightbox = document.getElementById('lightbox');
+const lightboxVideo = document.getElementById('lightbox-video');
+function openLightbox(src){
+  lightboxVideo.src = src;
+  lightbox.classList.add('open');
+  lightboxVideo.play().catch(()=>{});
+}
+document.getElementById('lightbox-close').addEventListener('click', ()=>{
+  lightbox.classList.remove('open');
+  lightboxVideo.pause();
+});
+lightbox.addEventListener('click', (e)=>{ if(e.target === lightbox){ lightbox.classList.remove('open'); lightboxVideo.pause(); } });
+
+/* ============ BUILD PACKAGES ============ */
+const pkgGrid = document.getElementById('pkg-grid');
+PACKAGES.forEach(p=>{
+  const el = document.createElement('div');
+  el.className = 'pkg-card' + (p.featured? ' featured':'');
+  el.innerHTML = `
+    <div class="pkg-tag">${p.tag}</div>
+    <div class="pkg-name">${p.name}</div>
+    <div class="pkg-desc">${p.desc}</div>
+    <ul class="pkg-feats">${p.feats.map(f=>`<li>${f}</li>`).join('')}</ul>
+    <a href="#contact" class="pkg-cta">Choose Package</a>
+  `;
+  pkgGrid.appendChild(el);
+});
+
+/* ============ TERMINAL TYPING (ABOUT) ============ */
+const terminalLines = [
+  {p:"$ whoami", o:"ONROLLING — a video production studio based in Tamil Nadu, India."},
+  {p:"$ cat mission.txt", o:"We exist because most brand video looks like it was made to fill a slot, not to be watched. We shoot to be remembered — on a feed built to be scrolled past."},
+  {p:"$ cat story.txt", o:"Started with one camera, one laptop, and a habit of re-shooting until it felt right. Now we run full sets — but the standard hasn't moved: if it doesn't stop the scroll, it doesn't ship."},
+  {p:"$ status", o:"● RECORDING — always."}
+];
+const termBody = document.getElementById('terminal-body');
+let termStarted = false;
+function typeTerminal(){
+  if(termStarted) return;
+  termStarted = true;
+  let li = 0;
+  function typeLine(){
+    if(li >= terminalLines.length) return;
+    const line = terminalLines[li];
+    const pDiv = document.createElement('div');
+    pDiv.innerHTML = `<span class="prompt">${line.p}</span>`;
+    termBody.appendChild(pDiv);
+    const oDiv = document.createElement('div');
+    oDiv.className = 'out';
+    termBody.appendChild(oDiv);
+    let ci = 0;
+    const cursor = document.createElement('span');
+    cursor.id = 'terminal-cursor';
+    oDiv.appendChild(document.createTextNode(''));
+    oDiv.appendChild(cursor);
+    const interval = setInterval(()=>{
+      ci++;
+      oDiv.childNodes[0].textContent = line.o.slice(0,ci);
+      if(ci >= line.o.length){
+        clearInterval(interval);
+        cursor.remove();
+        li++;
+        setTimeout(typeLine, 350);
+      }
+    }, 16);
+  }
+  typeLine();
+}
+ScrollTrigger.create({ trigger:"#about", start:"top 70%", onEnter: typeTerminal });
+
+/* ============ LOADER SEQUENCE ============ */
+window.addEventListener('load', ()=>{
+  const fill = document.getElementById('loader-bar-fill');
+  const pct = document.getElementById('loader-pct');
+  const recLine = document.getElementById('loader-rec');
+  const tl = gsap.timeline();
+  const counter = {v:0};
+  tl.to(counter, {
+    v:100, duration:2.1, ease:"power1.inOut",
+    onUpdate:()=>{
+      const val = Math.floor(counter.v);
+      fill.style.width = val+'%';
+      pct.textContent = val+'%';
+    }
+  })
+  .to(recLine, {opacity:1, duration:0.2})
+  .to({}, {duration:0.35}) // hold
+  .to("#loader", {opacity:0, duration:0.35, ease:"power1.in"})
+  .set("#loader", {display:'none'})
+  .to("#shutter-top", {yPercent:-100, duration:0.7, ease:"power4.inOut"}, "-=0.1")
+  .to("#shutter-bottom", {yPercent:100, duration:0.7, ease:"power4.inOut"}, "<")
+  .set(["#shutter-top","#shutter-bottom"], {display:'none'})
+  .to("#hud", {opacity:1, duration:0.6})
+  .call(()=>{ playHeroIntro(); }, [], "-=0.4");
+});
+
+function playHeroIntro(){
+  gsap.to(".hero-title .line span", {
+    yPercent:0, duration:1, ease:"power4.out", stagger:0.12
+  });
+  gsap.from(".hero-sub, .hero-actions, .hero-cam-strip", {
+    opacity:0, y:20, duration:0.9, ease:"power2.out", stagger:0.1, delay:0.5
+  });
+}
+
+/* ============ HEADER SCROLL STATE ============ */
+const header = document.getElementById('site-header');
+ScrollTrigger.create({
+  start: 40, end: 99999,
+  onUpdate: (self)=>{
+    if(self.scroll() > 40) header.classList.add('scrolled');
+    else header.classList.remove('scrolled');
+  }
+});
+
+/* ============ MOBILE MENU ============ */
+document.getElementById('menu-open').addEventListener('click', ()=> document.getElementById('mobile-nav').classList.add('open'));
+document.getElementById('menu-close').addEventListener('click', ()=> document.getElementById('mobile-nav').classList.remove('open'));
+document.querySelectorAll('#mobile-nav a').forEach(a=>a.addEventListener('click', ()=> document.getElementById('mobile-nav').classList.remove('open')));
+
+/* ============ HUD LIVE TIMECODE + SECTION LABEL ============ */
+let startTime = Date.now();
+function pad(n){ return String(n).padStart(2,'0'); }
+setInterval(()=>{
+  const elapsed = Math.floor((Date.now()-startTime)/1000);
+  const h = pad(Math.floor(elapsed/3600));
+  const m = pad(Math.floor((elapsed%3600)/60));
+  const s = pad(elapsed%60);
+  document.getElementById('hud-time').textContent = `${h}:${m}:${s}`;
+  const heroTC = document.getElementById('hero-timecode');
+  if(heroTC) heroTC.textContent = `00:${m}:${s}`;
+}, 1000);
+
+const sectionLabels = [
+  {id:'hero', label:'HERO.MOV'},
+  {id:'services', label:'SERVICES.MOV'},
+  {id:'portfolio', label:'PORTFOLIO.MOV'},
+  {id:'packages', label:'PACKAGES.MOV'},
+  {id:'about', label:'ABOUT.MOV'},
+  {id:'contact', label:'CONTACT.MOV'}
+];
+sectionLabels.forEach(s=>{
+  const el = document.getElementById(s.id);
+  if(!el) return;
+  ScrollTrigger.create({
+    trigger: el, start:"top 60%", end:"bottom 60%",
+    onEnter: ()=> document.getElementById('hud-section-label').textContent = s.label,
+    onEnterBack: ()=> document.getElementById('hud-section-label').textContent = s.label
+  });
+});
+
+/* ============ REVEAL ANIMATIONS ============ */
+gsap.utils.toArray('.reveal').forEach(el=>{
+  gsap.to(el, {
+    opacity:1, y:0, duration:1, ease:"power3.out",
+    scrollTrigger:{ trigger: el, start:"top 85%" }
+  });
+});
+gsap.utils.toArray('.svc-item').forEach((el,i)=>{
+  gsap.from(el, {
+    opacity:0, x:-30, duration:0.7, ease:"power2.out",
+    scrollTrigger:{ trigger: el, start:"top 92%" }
+  });
+});
+gsap.utils.toArray('.pkg-card').forEach((el,i)=>{
+  gsap.from(el, {
+    opacity:0, y:50, duration:0.8, ease:"power2.out", delay:i*0.08,
+    scrollTrigger:{ trigger:"#pkg-grid", start:"top 85%" }
+  });
+});
+gsap.from(".footer-col, .footer-logo", {
+  opacity:0, y:24, duration:0.8, stagger:0.08, ease:"power2.out",
+  scrollTrigger:{ trigger:"footer", start:"top 90%" }
+});
+
+/* ============ WATCH SHOWREEL BUTTON ============ */
+document.getElementById('watch-showreel-btn').addEventListener('click', ()=>{
+  openLightbox(SAMPLE_VIDEOS[0]);
+});
+
+/* ============ CONTACT FORM SUBMIT ============ */
+document.getElementById('contact-form').addEventListener('submit', function(e){
+  e.preventDefault();
+  const status = document.getElementById('form-status');
+  const btn = document.getElementById('record-submit');
+  btn.disabled = true;
+  status.textContent = 'ENCODING TRANSMISSION...';
+  const flash = document.getElementById('flash');
+  gsap.timeline()
+    .to(flash, {opacity:1, duration:0.06})
+    .to(flash, {opacity:0, duration:0.4, delay:0.05})
+    .call(()=>{
+      status.textContent = "✓ SCENE LOGGED — WE'LL BE IN TOUCH WITHIN 24HRS.";
+      btn.disabled = false;
+      this.reset();
+    });
+});
+
+/* ============ LENIS SMOOTH SCROLL ============ */
+try{
+  const lenis = new Lenis({
+    duration:1.1,
+    easing:(t)=> Math.min(1, 1.001 - Math.pow(2, -10*t)),
+    smoothWheel:true
+  });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((time)=>{ lenis.raf(time*1000); });
+  gsap.ticker.lagSmoothing(0);
+  // let the reels feed scroll natively (not hijacked by lenis)
+  document.getElementById('reels-feed').addEventListener('wheel', (e)=> e.stopPropagation());
+}catch(err){ console.warn('Lenis init skipped', err); }
+
+/* nav anchor smooth handled by lenis/native since ids exist */
+</script>
+</body>
+</html>
